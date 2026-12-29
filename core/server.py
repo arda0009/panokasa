@@ -11,7 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Callable
 
-from core.classifier import apply_transform
+from core.classifier import apply_transform, classify_text
 from core.clipboard_win import (
     ClipboardMonitor,
     focus_and_paste,
@@ -172,6 +172,45 @@ def start_server(
                     self._send_json({"ok": False, "error": "Kayıt bulunamadı"}, 404)
                     return
                 self._send_json({"ok": True, "content": clip.get("content", "")})
+                return
+
+            if path == "/api/add":
+                text = str(body.get("content", ""))
+                if not text.strip():
+                    self._send_json({"ok": False, "error": "Boş metin eklenemez"}, 400)
+                    return
+                info = classify_text(text)
+                clip_id = storage.add_clip(
+                    kind=info.kind,
+                    lang=info.lang,
+                    source_app="Not",
+                    content=text,
+                    preview=info.preview,
+                    meta=info.domain_or_meta,
+                    is_pinned=1 if body.get("is_pinned", True) else 0,
+                    is_sensitive=1 if info.is_sensitive else 0,
+                )
+                self._send_json({"ok": True, "id": clip_id})
+                return
+
+            if path == "/api/update":
+                clip_id = int(body.get("id", 0))
+                text = str(body.get("content", ""))
+                info = classify_text(text)
+                updated = storage.update_clip_content(
+                    clip_id,
+                    kind=info.kind,
+                    lang=info.lang,
+                    content=text,
+                    preview=info.preview,
+                    meta=info.domain_or_meta,
+                    is_sensitive=1 if info.is_sensitive else 0,
+                )
+                if not updated:
+                    self._send_json({"ok": False, "error": "Kayıt bulunamadı"}, 404)
+                    return
+                hide_sens = bool(storage.get_settings().get("hide_sensitive", True))
+                self._send_json({"ok": True, "item": _serialize_clip(updated, hide_sens)})
                 return
 
             if path == "/api/pin":
