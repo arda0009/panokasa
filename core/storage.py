@@ -22,6 +22,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "auto_paste": True,
     "max_items": 500,
     "autostart": False,
+    "show_intro": True,
 }
 
 
@@ -148,6 +149,15 @@ class Storage:
                 "content": "https://ardakaya.tr",
                 "preview": "https://ardakaya.tr",
                 "meta": "ardakaya.tr",
+                "is_pinned": 0,
+            },
+            {
+                "kind": "text",
+                "lang": "plain",
+                "source_app": "PanoKasa",
+                "content": "Alt+S ile her yerden aç, Enter ile önceki pencerene doğrudan yapıştır.",
+                "preview": "Alt+S ile her yerden aç, Enter ile doğrudan yapıştır.",
+                "meta": "70 krk",
                 "is_pinned": 0,
             },
         ]
