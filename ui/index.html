@@ -4,72 +4,178 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PanoKasa</title>
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=3" />
 </head>
 <body>
+  <!-- Kinetik Parçacık Canvas'ı (Giriş Turu + Buton Kıvılcımları) -->
+  <canvas id="pk-fx-canvas" class="pk-fx-canvas" aria-hidden="true"></canvas>
+
+  <!-- GİRİŞTE ANİMASYONLU UYGULAMA TANITIMI -->
+  <div id="pk-intro" class="pk-intro hidden" role="dialog" aria-modal="true" aria-label="PanoKasa Tanıtım">
+    <button id="pk-intro-skip" class="pk-intro-skip" type="button">Geç →</button>
+
+    <div class="pk-intro-stage">
+      <!-- 3 Slaytlı İnteraktif & Animasyonlu Tanıtım Sahnesi -->
+      <div class="pk-intro-slides">
+        <!-- Slayt 1: Alt+S Fiziksel Tuşlar & Havadan Uçan Pano Öğeleri -->
+        <div class="pk-slide active" data-slide="0">
+          <div class="pk-anim-scene scene-capture">
+            <div class="fly-chip fc-code">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+              <span>def ok():</span>
+            </div>
+            <div class="fly-chip fc-color">
+              <i class="sw-dot"></i>
+              <span>#F59E0B</span>
+            </div>
+            <div class="fly-chip fc-url">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+              <span>ardakaya.tr</span>
+            </div>
+
+            <div class="keycap-duo">
+              <span class="keycap k-alt">Alt</span>
+              <span class="key-plus">+</span>
+              <span class="keycap k-s">S</span>
+            </div>
+            <div class="vault-ring"></div>
+          </div>
+          <h2>Kopyala, Kaybetme</h2>
+          <p>Kod, renk, link veya ekran görüntüsü… Kopyaladığın her şey arka planda kasaya düşer; <strong id="intro-hk-label">Alt+S</strong> ile saniyede önüne gelir.</p>
+        </div>
+
+        <!-- Slayt 2: Lazerli OCR Ekran Görüntüsü Okuyucu -->
+        <div class="pk-slide" data-slide="1">
+          <div class="pk-anim-scene scene-ocr">
+            <div class="ocr-card-mock">
+              <div class="ocr-laser"></div>
+              <div class="ocr-bars">
+                <span></span>
+                <span class="w-md"></span>
+                <span class="ocr-hit">HATA_404</span>
+                <span class="w-sm"></span>
+              </div>
+            </div>
+            <div class="ocr-badge-pop">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <span>Görsel İçi Metin İndekslendi</span>
+            </div>
+          </div>
+          <h2>Görsellerin İçini Ara</h2>
+          <p><code>Win+Shift+S</code> ile aldığın ekran görüntülerindeki yazıları Windows OCR otomatik okur; resmin içindeki kelimeyle ara.</p>
+        </div>
+
+        <!-- Slayt 3: Tek Tuş Dönüştür & Yapıştır -->
+        <div class="pk-slide" data-slide="2">
+          <div class="pk-anim-scene scene-paste">
+            <div class="morph-card">
+              <span class="morph-raw">{"a":1,"b":2}</span>
+              <span class="morph-arrow">→</span>
+              <span class="morph-pretty">{ "a": 1, "b": 2 }</span>
+            </div>
+            <div class="stamp-pill">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 10 4 15 9 20"/><path d="M20 4v7a4 4 0 0 1-4 4H4"/></svg>
+              <span>Enter → Direkt Yapıştır</span>
+            </div>
+          </div>
+          <h2>Tek Tuşla Dönüştür &amp; Yapıştır</h2>
+          <p>JSON biçimlendir, Base64 çöz veya gizli anahtarları maskele. <code>Enter</code> bastığında önceki pencerene doğrudan yapışır.</p>
+        </div>
+      </div>
+
+      <!-- Alt Kontroller -->
+      <div class="pk-intro-nav">
+        <div class="pk-dots" id="pk-intro-dots">
+          <button type="button" class="pk-dot active" data-go="0"></button>
+          <button type="button" class="pk-dot" data-go="1"></button>
+          <button type="button" class="pk-dot" data-go="2"></button>
+        </div>
+        <div class="pk-intro-btns">
+          <label class="pk-dont-show">
+            <input type="checkbox" id="pk-intro-mute" />
+            <span>Bir daha gösterme</span>
+          </label>
+          <button id="pk-intro-next" class="pk-btn-solid" type="button">Devam →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ANA KİNETİK ÇALIŞMA ALANI -->
   <div class="pk-shell">
-    <!-- Minimalist Search & Icon Toolbar -->
     <header class="pk-header">
       <div class="pk-search-wrap">
-        <svg class="pk-search-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-        <input id="pk-search" class="pk-search-input" type="text" placeholder="Ara..." autofocus />
+        <svg class="pk-search-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="pk-search" class="pk-search-input" type="text" placeholder="Kayıtlarda veya görsel içi metinde ara..." autofocus />
         <span id="pk-count-chip" class="pk-count">0</span>
       </div>
 
       <div class="pk-toolbar">
         <button id="pk-new-btn" class="pk-ico-btn" title="Yeni Sabit Not Ekle">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
         </button>
-        <button id="pk-pause-btn" class="pk-ico-btn" title="Pano İzlemeyi Duraklat / Devam Et">
+        <button id="pk-pause-btn" class="pk-ico-btn" title="İzleme Durumu (Duraklat / Başlat)">
           <span id="pk-live-dot" class="pk-dot-live"></span>
         </button>
         <button id="pk-clear-btn" class="pk-ico-btn" title="Sabitlenmemişleri Temizle">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
         </button>
-        <button id="pk-settings-btn" class="pk-ico-btn pk-hk-btn" title="Ayarlar ve Kısayol">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+        <button id="pk-tour-btn" class="pk-ico-btn" title="Tanıtım Animasyonunu İzle">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+        </button>
+        <button id="pk-settings-btn" class="pk-ico-btn pk-hk-cap" title="Ayarlar &amp; Kısayol Değiştir">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.86 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
           <span id="pk-hotkey-badge">Alt+S</span>
         </button>
       </div>
     </header>
 
-    <!-- Main Body: Slim Icon Rail + Split Feed + Inspector -->
     <div class="pk-main">
-      <nav class="pk-rail" id="pk-cats" aria-label="Filtreler">
+      <!-- Kayan Aktif Göstergeli Sol İkon Rayı -->
+      <nav class="pk-rail" id="pk-cats" aria-label="Kategoriler">
+        <div class="pk-rail-thumb" id="pk-rail-thumb"></div>
         <button class="pk-rail-btn active" data-cat="all" title="Tümü">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect width="7" height="7" x="3" y="3" rx="1.5"/><rect width="7" height="7" x="14" y="3" rx="1.5"/><rect width="7" height="7" x="14" y="14" rx="1.5"/><rect width="7" height="7" x="3" y="14" rx="1.5"/></svg>
         </button>
-        <button class="pk-rail-btn" data-cat="pinned" title="Sabitlenenler">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
+        <button class="pk-rail-btn" data-cat="pinned" title="Sabitli">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
         </button>
-        <button class="pk-rail-btn" data-cat="code" title="Kod Parçaları">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+        <button class="pk-rail-btn" data-cat="code" title="Kod">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
         </button>
-        <button class="pk-rail-btn" data-cat="image" title="Ekran Görüntüleri & OCR">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+        <button class="pk-rail-btn" data-cat="image" title="Görsel &amp; OCR">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
         </button>
-        <button class="pk-rail-btn" data-cat="url" title="Bağlantılar">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+        <button class="pk-rail-btn" data-cat="url" title="Link">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
         </button>
-        <button class="pk-rail-btn" data-cat="color" title="Renk Kodları">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
+        <button class="pk-rail-btn" data-cat="color" title="Renk">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
         </button>
-        <button class="pk-rail-btn" data-cat="sensitive" title="Gizli / Maskeli">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        <button class="pk-rail-btn" data-cat="sensitive" title="Gizli">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
         </button>
-        <button class="pk-rail-btn" data-cat="text" title="Düz Metin">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M17 6.1H3"/><path d="M21 12.1H3"/><path d="M15.1 18H3"/></svg>
+        <button class="pk-rail-btn" data-cat="text" title="Metin">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 6.1H3"/><path d="M21 12.1H3"/><path d="M15.1 18H3"/></svg>
         </button>
       </nav>
 
+      <!-- Kademeli Animasyonlu Kart Yığını -->
       <section class="pk-list-pane" aria-label="Kayıtlar">
         <div id="pk-list" class="pk-list"></div>
       </section>
 
+      <!-- Sağ Masa: Canlı Kart Önizleme + Boşta Radar Animasyonu -->
       <section class="pk-preview-pane" aria-label="Detay">
-        <div id="pk-empty-preview" class="pk-empty">
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>
-          <span>Kayıt yok</span>
+        <div id="pk-empty-preview" class="pk-radar-empty">
+          <div class="pk-radar-rings">
+            <span></span><span></span><span></span>
+            <div class="pk-radar-core">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>
+            </div>
+          </div>
+          <p>Bu kategoride kayıt yok</p>
+          <button id="pk-show-all-btn" class="pk-btn-ghost" type="button">Tüm Kayıtları Göster</button>
         </div>
 
         <div id="pk-inspector" class="pk-inspector hidden">
@@ -81,16 +187,16 @@
             </div>
             <div class="pk-ins-tools">
               <button id="pk-reveal-btn" class="pk-tool-ico hidden" title="Göster / Gizle">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
               </button>
-              <button id="pk-edit-btn" class="pk-tool-ico" title="İçeriği Düzenle">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+              <button id="pk-edit-btn" class="pk-tool-ico" title="Düzenle">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
               </button>
               <button id="pk-pin-btn" class="pk-tool-ico" title="Sabitle (Ctrl+P)">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
               </button>
               <button id="pk-del-btn" class="pk-tool-ico pk-danger" title="Sil (Del)">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
               </button>
             </div>
           </div>
@@ -110,12 +216,12 @@
 
             <div class="pk-act-btns">
               <button id="pk-save-edit-btn" class="pk-btn-ghost hidden">Kaydet</button>
-              <button id="pk-copy-only-btn" class="pk-btn-ghost" title="Panoya Kopyala (Ctrl+Enter)">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+              <button id="pk-copy-only-btn" class="pk-btn-ghost">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
                 Kopyala
               </button>
-              <button id="pk-paste-btn" class="pk-btn-solid" title="Al &amp; Aktif Pencereye Yapıştır (Enter)">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 10 4 15 9 20"/><path d="M20 4v7a4 4 0 0 1-4 4H4"/></svg>
+              <button id="pk-paste-btn" class="pk-btn-solid">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 10 4 15 9 20"/><path d="M20 4v7a4 4 0 0 1-4 4H4"/></svg>
                 Yapıştır
               </button>
             </div>
@@ -125,21 +231,21 @@
     </div>
   </div>
 
-  <!-- Quick Add Snippet Modal -->
+  <!-- Yeni Not Modalı -->
   <div id="pk-add-modal" class="pk-modal-bg hidden" role="dialog" aria-modal="true">
     <div class="pk-modal pk-modal-sm">
       <div class="pk-modal-head">
         <h2>Yeni Sabit Kayıt</h2>
         <button id="pk-close-add" class="pk-tool-ico" title="Kapat">✕</button>
       </div>
-      <textarea id="pk-new-text" class="pk-edit-area" rows="5" placeholder="Sık kullandığın kod, IBAN, komut veya not..."></textarea>
+      <textarea id="pk-new-text" class="pk-edit-area" rows="5" placeholder="Kod, komut, link veya sık kullandığın not..."></textarea>
       <div class="pk-modal-foot">
-        <button id="pk-save-new" class="pk-btn-solid">Sabitlenmiş Olarak Kaydet</button>
+        <button id="pk-save-new" class="pk-btn-solid">Sabitlenmiş Ekle</button>
       </div>
     </div>
   </div>
 
-  <!-- Clean Minimal Settings Modal -->
+  <!-- Ayarlar Modalı -->
   <div id="pk-settings-modal" class="pk-modal-bg hidden" role="dialog" aria-modal="true">
     <div class="pk-modal">
       <div class="pk-modal-head">
@@ -163,30 +269,16 @@
       </div>
 
       <div class="pk-set-list">
-        <label class="pk-set-row">
-          <span>Hassas verileri (API/IBAN) maskele</span>
-          <input type="checkbox" id="opt-hide-sensitive" />
-        </label>
-        <label class="pk-set-row">
-          <span>Hassas verileri hiç kaydetme</span>
-          <input type="checkbox" id="opt-ignore-sensitive" />
-        </label>
-        <label class="pk-set-row">
-          <span>Ekran görüntüsü OCR (görsel içi arama)</span>
-          <input type="checkbox" id="opt-enable-ocr" />
-        </label>
-        <label class="pk-set-row">
-          <span>Enter ile aktif pencereye yapıştır</span>
-          <input type="checkbox" id="opt-auto-paste" />
-        </label>
-        <label class="pk-set-row">
-          <span>Windows açılışında başlat</span>
-          <input type="checkbox" id="opt-autostart" />
-        </label>
+        <label class="pk-set-row"><span>Açılışta animasyonlu tanıtımı göster</span><input type="checkbox" id="opt-show-intro" /></label>
+        <label class="pk-set-row"><span>Hassas verileri (API/IBAN) maskele</span><input type="checkbox" id="opt-hide-sensitive" /></label>
+        <label class="pk-set-row"><span>Hassas verileri hiç kaydetme</span><input type="checkbox" id="opt-ignore-sensitive" /></label>
+        <label class="pk-set-row"><span>Ekran görüntüsü OCR (görsel içi arama)</span><input type="checkbox" id="opt-enable-ocr" /></label>
+        <label class="pk-set-row"><span>Enter ile aktif pencereye yapıştır</span><input type="checkbox" id="opt-auto-paste" /></label>
+        <label class="pk-set-row"><span>Windows açılışında başlat</span><input type="checkbox" id="opt-autostart" /></label>
       </div>
     </div>
   </div>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>
