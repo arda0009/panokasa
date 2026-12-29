@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PanoKasa — Akıllı Pano &amp; Görsel Hafıza</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="pk-shell">
+    <!-- Spotlight Top Command Search -->
+    <header class="pk-search-bar">
+      <div class="pk-brand-pill" title="PanoKasa">
+        <span class="pk-logo-box">PK</span>
+      </div>
+      <div class="pk-search-wrap">
+        <svg class="pk-search-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="pk-search" class="pk-search-input" type="text" placeholder="Ara: kod, link, renk kodu veya ekran görüntüsü içi OCR metni..." autofocus />
+        <span id="pk-count-chip" class="pk-kbd">0 öğe</span>
+      </div>
+      <div class="pk-top-actions">
+        <button id="pk-pause-btn" class="pk-icon-btn" title="İzlemeyi Duraklat / Devam Et">
+          <span class="pk-dot-live" id="pk-live-dot"></span>
+          <span id="pk-pause-label">Nöbette</span>
+        </button>
+        <button id="pk-clear-btn" class="pk-icon-btn" title="Sabitlenmemiş tüm kayıtları temizle">🧹 Temizle</button>
+        <button id="pk-settings-btn" class="pk-icon-btn pk-btn-amber" title="Kısayol &amp; Gizlilik Ayarları">
+          ⚙ <span id="pk-hotkey-badge">Alt+S</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Category Pills -->
+    <nav class="pk-cats" id="pk-cats" aria-label="Kategoriler">
+      <button class="pk-cat active" data-cat="all">Tümü</button>
+      <button class="pk-cat" data-cat="pinned">📌 Sabitli</button>
+      <button class="pk-cat" data-cat="code">&lt;/&gt; Kod</button>
+      <button class="pk-cat" data-cat="image">🖼 Görsel &amp; OCR</button>
+      <button class="pk-cat" data-cat="url">🔗 Bağlantı</button>
+      <button class="pk-cat" data-cat="color">🎨 Renk</button>
+      <button class="pk-cat" data-cat="sensitive">🛡 Gizli</button>
+      <button class="pk-cat" data-cat="text">📝 Metin</button>
+    </nav>
+
+    <!-- Split Workspace: Left Feed + Right Inspector -->
+    <main class="pk-workspace">
+      <section class="pk-list-pane" aria-label="Pano Geçmişi">
+        <div id="pk-list" class="pk-list"></div>
+      </section>
+
+      <section class="pk-preview-pane" aria-label="Önizleme ve Dönüştürme">
+        <div id="pk-empty-preview" class="pk-empty-preview">
+          <div class="pk-empty-mark">PK</div>
+          <p>Bir kayıt seç veya yeni bir metin, kod ya da ekran görüntüsü kopyala (<code>Ctrl+C</code> / <code>Win+Shift+S</code>).</p>
+        </div>
+
+        <div id="pk-inspector" class="pk-inspector hidden">
+          <div class="pk-ins-head">
+            <div class="pk-ins-badges">
+              <span id="pk-ins-kind" class="pk-type-badge">TEXT</span>
+              <span id="pk-ins-app" class="pk-meta-pill">PanoKasa</span>
+              <span id="pk-ins-time" class="pk-muted">şimdi</span>
+            </div>
+            <div class="pk-ins-tools">
+              <button id="pk-reveal-btn" class="pk-mini-btn hidden" title="Hassas veriyi göster">👁 Göster</button>
+              <button id="pk-pin-btn" class="pk-mini-btn" title="Sabitle (Ctrl+P)">📌 Sabitle</button>
+              <button id="pk-del-btn" class="pk-mini-btn pk-danger" title="Sil (Del)">🗑</button>
+            </div>
+          </div>
+
+          <div id="pk-ins-body" class="pk-ins-body"></div>
+
+          <!-- Quick Text Transforms -->
+          <div id="pk-transforms" class="pk-transforms">
+            <span class="pk-tr-label">Dönüştür:</span>
+            <button class="pk-tr-btn" data-tr="json_pretty">JSON Güzelleştir</button>
+            <button class="pk-tr-btn" data-tr="trim_single">Tek Satır</button>
+            <button class="pk-tr-btn" data-tr="upper">BÜYÜK</button>
+            <button class="pk-tr-btn" data-tr="lower">küçük</button>
+            <button class="pk-tr-btn" data-tr="url_decode">URL Çöz</button>
+            <button class="pk-tr-btn" data-tr="b64_decode">Base64 Çöz</button>
+            <button id="pk-tr-reset" class="pk-tr-btn pk-tr-reset hidden">↺ Orijinal</button>
+          </div>
+
+          <footer class="pk-ins-footer">
+            <span id="pk-ins-stats" class="pk-muted">0 karakter</span>
+            <div class="pk-footer-btns">
+              <button id="pk-copy-only-btn" class="pk-btn-secondary">📋 Sadece Kopyala</button>
+              <button id="pk-paste-btn" class="pk-btn-primary">⚡ Al &amp; Yapıştır <kbd>Enter</kbd></button>
+            </div>
+          </footer>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Keyboard Guide -->
+    <footer class="pk-statusbar">
+      <div class="pk-keys-hint">
+        <span><kbd>↑</kbd><kbd>↓</kbd> Gezin</span>
+        <span><kbd>Enter</kbd> Yapıştır</span>
+        <span><kbd>Ctrl</kbd>+<kbd>P</kbd> Sabitle</span>
+        <span><kbd>Del</kbd> Sil</span>
+      </div>
+      <span id="pk-toast-line" class="pk-toast-line">Hazır</span>
+    </footer>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="pk-settings-modal" class="pk-modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="PanoKasa Ayarları">
+    <div class="pk-modal">
+      <div class="pk-modal-head">
+        <h2>PanoKasa Ayarları</h2>
+        <button id="pk-close-settings" class="pk-mini-btn">✕ Kapat</button>
+      </div>
+
+      <div class="pk-setting-block">
+        <label class="pk-setting-title">Global Açılış Kısayolu</label>
+        <p class="pk-muted">Hangi pencerede olursan ol bu tuş kombinasyonuyla PanoKasa'yı anında çağırırsın.</p>
+        <div class="pk-hotkey-row">
+          <input id="pk-hotkey-input" class="pk-hotkey-display" type="text" readonly value="Alt+S" />
+          <button id="pk-record-hotkey" class="pk-btn-amber-solid">🎙 Tuşa Basarak Kaydet</button>
+        </div>
+        <div class="pk-hotkey-presets">
+          <button type="button" class="pk-preset-chip" data-hk="Alt+S">Alt+S</button>
+          <button type="button" class="pk-preset-chip" data-hk="Ctrl+Shift+V">Ctrl+Shift+V</button>
+          <button type="button" class="pk-preset-chip" data-hk="Ctrl+Alt+P">Ctrl+Alt+P</button>
+          <button type="button" class="pk-preset-chip" data-hk="Alt+Space">Alt+Space</button>
+        </div>
+        <div id="pk-hotkey-msg" class="pk-hotkey-msg"></div>
+      </div>
+
+      <div class="pk-setting-toggles">
+        <label class="pk-toggle-row">
+          <div>
+            <strong>Hassas verileri maskele</strong>
+            <span>API anahtarı, IBAN ve JWT token içeriklerini önizlemede gizler.</span>
+          </div>
+          <input type="checkbox" id="opt-hide-sensitive" />
+        </label>
+        <label class="pk-toggle-row">
+          <div>
+            <strong>Hassas verileri hiç kaydetme</strong>
+            <span>Şifre ve API anahtarı kopyalandığında geçmişe tamamen kapalı tutar.</span>
+          </div>
+          <input type="checkbox" id="opt-ignore-sensitive" />
+        </label>
+        <label class="pk-toggle-row">
+          <div>
+            <strong>Ekran görüntüsü OCR (Görsel içi arama)</strong>
+            <span>Win+Shift+S görsellerindeki metinleri Windows OCR ile otomatik indeksler.</span>
+          </div>
+          <input type="checkbox" id="opt-enable-ocr" />
+        </label>
+        <label class="pk-toggle-row">
+          <div>
+            <strong>Enter ile doğrudan yapıştır</strong>
+            <span>Seçimden sonra önceki pencereye dönüp otomatik Ctrl+V uygular.</span>
+          </div>
+          <input type="checkbox" id="opt-auto-paste" />
+        </label>
+        <label class="pk-toggle-row">
+          <div>
+            <strong>Windows açılışında başlat</strong>
+            <span>Sistem tepsisinde arka planda sessizce açılır.</span>
+          </div>
+          <input type="checkbox" id="opt-autostart" />
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
