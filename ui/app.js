@@ -16,27 +16,40 @@
     selectedId: null,
     category: "all",
     query: "",
-    settings: { hotkey: "Alt+S", auto_paste: true },
+    settings: { hotkey: "Alt+S", auto_paste: true, show_intro: true },
     paused: false,
     recordingHotkey: false,
     revealedCache: {},
     transformedText: null,
     editMode: false,
     lastKnownLatestId: null,
+    introShownOnce: false,
+    introSlide: 0,
+    introAutoTimer: null,
   };
 
   const els = {
+    fxCanvas: document.getElementById("pk-fx-canvas"),
+    intro: document.getElementById("pk-intro"),
+    introSkip: document.getElementById("pk-intro-skip"),
+    introNext: document.getElementById("pk-intro-next"),
+    introDots: document.getElementById("pk-intro-dots"),
+    introMute: document.getElementById("pk-intro-mute"),
+    introHkLabel: document.getElementById("intro-hk-label"),
     search: document.getElementById("pk-search"),
     countChip: document.getElementById("pk-count-chip"),
     newBtn: document.getElementById("pk-new-btn"),
     pauseBtn: document.getElementById("pk-pause-btn"),
     liveDot: document.getElementById("pk-live-dot"),
     clearBtn: document.getElementById("pk-clear-btn"),
+    tourBtn: document.getElementById("pk-tour-btn"),
     settingsBtn: document.getElementById("pk-settings-btn"),
     hotkeyBadge: document.getElementById("pk-hotkey-badge"),
     cats: document.getElementById("pk-cats"),
+    railThumb: document.getElementById("pk-rail-thumb"),
     list: document.getElementById("pk-list"),
     emptyPreview: document.getElementById("pk-empty-preview"),
+    showAllBtn: document.getElementById("pk-show-all-btn"),
     inspector: document.getElementById("pk-inspector"),
     insKind: document.getElementById("pk-ins-kind"),
     insApp: document.getElementById("pk-ins-app"),
@@ -60,12 +73,117 @@
     hotkeyInput: document.getElementById("pk-hotkey-input"),
     recordHotkey: document.getElementById("pk-record-hotkey"),
     hotkeyMsg: document.getElementById("pk-hotkey-msg"),
+    optShowIntro: document.getElementById("opt-show-intro"),
     optHideSens: document.getElementById("opt-hide-sensitive"),
     optIgnoreSens: document.getElementById("opt-ignore-sensitive"),
     optEnableOcr: document.getElementById("opt-enable-ocr"),
     optAutoPaste: document.getElementById("opt-auto-paste"),
     optAutostart: document.getElementById("opt-autostart"),
   };
+
+  /* Canvas Particle Bursts */
+  const sparks = [];
+  let fxRaf = null;
+
+  function spawnSparks(x, y, count = 22, colors = ["#38bdf8", "#f59e0b", "#34d399"]) {
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 1.6 + Math.random() * 4.5;
+      sparks.push({
+        x, y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 1.2,
+        r: 1.8 + Math.random() * 2.6,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        life: 1,
+        decay: 0.025 + Math.random() * 0.02,
+      });
+    }
+    if (!fxRaf) runFxLoop();
+  }
+
+  function spawnButtonBurst(btn, colors) {
+    if (!btn) return;
+    const r = btn.getBoundingClientRect();
+    spawnSparks(r.left + r.width / 2, r.top + r.height / 2, 24, colors);
+  }
+
+  function runFxLoop() {
+    const canvas = els.fxCanvas;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(window.innerWidth * dpr);
+    canvas.height = Math.floor(window.innerHeight * dpr);
+    ctx?.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const step = () => {
+      if (!ctx) return;
+      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const p = sparks[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.12;
+        p.life -= p.decay;
+        if (p.life <= 0) {
+          sparks.splice(i, 1);
+          continue;
+        }
+        ctx.globalAlpha = p.life;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      if (sparks.length) fxRaf = requestAnimationFrame(step);
+      else fxRaf = null;
+    };
+    fxRaf = requestAnimationFrame(step);
+  }
+
+  /* Animated Onboarding Tour */
+  function setIntroSlide(index) {
+    state.introSlide = Math.max(0, Math.min(2, index));
+    els.intro.querySelectorAll(".pk-slide").forEach((s) => {
+      s.classList.toggle("active", Number(s.dataset.slide) === state.introSlide);
+    });
+    els.introDots.querySelectorAll(".pk-dot").forEach((d) => {
+      d.classList.toggle("active", Number(d.dataset.go) === state.introSlide);
+    });
+    els.introNext.textContent = state.introSlide === 2 ? "Kasayı Aç →" : "Devam →";
+  }
+
+  function openIntro(force = false) {
+    if (!force && state.introShownOnce) return;
+    state.introShownOnce = true;
+    els.introHkLabel.textContent = state.settings.hotkey || "Alt+S";
+    els.introMute.checked = !state.settings.show_intro;
+    els.intro.classList.remove("hidden", "is-leaving");
+    setIntroSlide(0);
+    clearInterval(state.introAutoTimer);
+    state.introAutoTimer = setInterval(() => {
+      if (state.introSlide < 2) setIntroSlide(state.introSlide + 1);
+      else clearInterval(state.introAutoTimer);
+    }, 3200);
+  }
+
+  async function closeIntro() {
+    clearInterval(state.introAutoTimer);
+    if (els.introMute.checked && state.settings.show_intro !== false) {
+      await saveSettingUpdates({ show_intro: false }, true);
+    } else if (!els.introMute.checked && state.settings.show_intro === false) {
+      await saveSettingUpdates({ show_intro: true }, true);
+    }
+    spawnButtonBurst(els.introNext, ["#38bdf8", "#f59e0b", "#34d399"]);
+    els.intro.classList.add("is-leaving");
+    setTimeout(() => {
+      els.intro.classList.add("hidden");
+      els.intro.classList.remove("is-leaving");
+      els.search.focus();
+    }, 360);
+  }
 
   function escapeHtml(s) {
     return String(s).replace(/[&<>"']/g, (m) => ({
@@ -98,13 +216,26 @@
   function flashButton(btn, label) {
     const orig = btn.innerHTML;
     btn.textContent = label;
-    setTimeout(() => { btn.innerHTML = orig; }, 900);
+    setTimeout(() => { btn.innerHTML = orig; }, 850);
+  }
+
+  function updateRailThumb() {
+    const active = els.cats.querySelector(".pk-rail-btn.active");
+    if (!active || !els.railThumb) return;
+    const offset = active.offsetTop - 8 + 6;
+    els.railThumb.style.transform = `translateY(${offset}px)`;
   }
 
   async function loadClips(silent = false) {
     const qs = new URLSearchParams({ q: state.query, cat: state.category });
     const data = await api(`/api/clips?${qs.toString()}`);
     const latestId = data.items?.[0]?.id || null;
+
+    if (!state.introShownOnce) {
+      state.settings = data.settings || state.settings;
+      if (state.settings.show_intro !== false) openIntro(false);
+      else state.introShownOnce = true;
+    }
 
     if (silent && (state.editMode || (latestId === state.lastKnownLatestId && data.items.length === state.items.length))) {
       return;
@@ -127,21 +258,21 @@
     }
 
     renderList();
-    renderInspector();
+    renderInspector(false);
   }
 
   function renderList() {
     if (!state.items.length) {
-      els.list.innerHTML = `<div style="padding:24px;text-align:center;color:#596477;font-size:0.78rem;">Boş</div>`;
+      els.list.innerHTML = `<div style="padding:26px 12px;text-align:center;color:#5c6678;font-size:0.78rem;">Boş</div>`;
       return;
     }
 
-    els.list.innerHTML = state.items.map((it) => {
+    els.list.innerHTML = state.items.map((it, idx) => {
       const sel = it.id === state.selectedId ? "selected" : "";
       const mono = it.kind === "code" || it.kind === "color" || it.kind === "sensitive" ? "mono" : "";
       const title = (it.preview || it.display_content || "").replace(/\s+/g, " ").trim() || it.meta || "Kayıt";
       return `
-        <div class="pk-item ${sel}" data-id="${it.id}">
+        <div class="pk-item kind-${escapeHtml(it.kind)} ${sel}" style="--idx:${idx}" data-id="${it.id}">
           <div class="pk-thumb">${thumbFor(it)}</div>
           <div class="pk-item-main">
             <div class="pk-item-title ${mono}">${escapeHtml(title)}</div>
@@ -169,7 +300,7 @@
     return item.display_content || "";
   }
 
-  function renderInspector() {
+  function renderInspector(animatePop = true, revealAnim = false) {
     const item = state.items.find((it) => it.id === state.selectedId);
     if (!item) {
       els.emptyPreview.classList.remove("hidden");
@@ -179,7 +310,13 @@
 
     els.emptyPreview.classList.add("hidden");
     els.inspector.classList.remove("hidden");
+    if (animatePop) {
+      els.inspector.classList.remove("anim-pop");
+      void els.inspector.offsetWidth;
+      els.inspector.classList.add("anim-pop");
+    }
 
+    els.insBody.classList.toggle("is-revealing", revealAnim);
     els.insKind.textContent = (item.meta || item.kind || "TEXT").toUpperCase();
     els.insApp.textContent = item.source_app || "";
     els.insTime.textContent = relativeTime(item.updated_at);
@@ -219,21 +356,27 @@
         </div>
       `;
     } else if (item.kind === "code" || item.kind === "sensitive") {
-      els.insBody.innerHTML = `<pre class="pk-code-view">${escapeHtml(txt)}</pre>`;
+      els.insBody.innerHTML = `
+        <div class="pk-code-wrap">
+          <div class="pk-code-bar"><i></i><i></i><i></i></div>
+          <pre class="pk-code-view">${escapeHtml(txt)}</pre>
+        </div>
+      `;
     } else {
       els.insBody.innerHTML = `<p class="pk-text-view">${escapeHtml(txt)}</p>`;
     }
   }
 
-  async function doCopyOrPaste(paste = false, overrideId = null) {
+  async function doCopyOrPaste(paste = false, overrideId = null, sourceBtn = null) {
     const id = overrideId ?? state.selectedId;
     if (!id) return;
     const payload = { id };
     if (overrideId === null && state.transformedText !== null) payload.override_text = state.transformedText;
     const endpoint = paste && state.settings.auto_paste ? "/api/paste" : "/api/copy";
     const res = await api(endpoint, { method: "POST", body: JSON.stringify(payload) });
-    if (res.ok && !paste && overrideId === null) {
-      flashButton(els.copyOnlyBtn, "Kopyalandı");
+    if (res.ok) {
+      spawnButtonBurst(sourceBtn || (paste ? els.pasteBtn : els.copyOnlyBtn), ["#38bdf8", "#34d399", "#f59e0b"]);
+      if (!paste && overrideId === null) flashButton(els.copyOnlyBtn, "Kopyalandı");
     }
   }
 
@@ -247,7 +390,7 @@
     });
     if (res.ok) {
       state.transformedText = res.result;
-      renderInspector();
+      renderInspector(true);
     }
   }
 
@@ -255,6 +398,7 @@
     els.hotkeyInput.value = state.settings.hotkey || "Alt+S";
     els.hotkeyMsg.textContent = "";
     els.hotkeyMsg.className = "pk-hk-msg";
+    els.optShowIntro.checked = state.settings.show_intro !== false;
     els.optHideSens.checked = Boolean(state.settings.hide_sensitive);
     els.optIgnoreSens.checked = Boolean(state.settings.ignore_sensitive);
     els.optEnableOcr.checked = Boolean(state.settings.enable_ocr);
@@ -263,23 +407,42 @@
     els.modal.classList.remove("hidden");
   }
 
-  async function saveSettingUpdates(updates) {
+  async function saveSettingUpdates(updates, silent = false) {
     const res = await api("/api/settings", { method: "POST", body: JSON.stringify(updates) });
     if (!res.ok) {
-      els.hotkeyMsg.textContent = res.error || "Kaydedilemedi.";
-      els.hotkeyMsg.className = "pk-hk-msg err";
+      if (!silent) {
+        els.hotkeyMsg.textContent = res.error || "Kaydedilemedi.";
+        els.hotkeyMsg.className = "pk-hk-msg err";
+      }
       return false;
     }
     state.settings = res.settings;
     els.hotkeyBadge.textContent = state.settings.hotkey;
     els.hotkeyInput.value = state.settings.hotkey;
-    els.hotkeyMsg.textContent = updates.hotkey ? `Aktif: ${state.settings.hotkey}` : "Kaydedildi";
-    els.hotkeyMsg.className = "pk-hk-msg";
-    await loadClips();
+    if (!silent) {
+      els.hotkeyMsg.textContent = updates.hotkey ? `Aktif: ${state.settings.hotkey}` : "Kaydedildi";
+      els.hotkeyMsg.className = "pk-hk-msg";
+      await loadClips();
+    }
     return true;
   }
 
   // Events
+  els.introSkip.addEventListener("click", closeIntro);
+  els.introNext.addEventListener("click", () => {
+    clearInterval(state.introAutoTimer);
+    if (state.introSlide < 2) setIntroSlide(state.introSlide + 1);
+    else closeIntro();
+  });
+  els.introDots.addEventListener("click", (e) => {
+    const d = e.target.closest("[data-go]");
+    if (d) {
+      clearInterval(state.introAutoTimer);
+      setIntroSlide(Number(d.dataset.go));
+    }
+  });
+  els.tourBtn.addEventListener("click", () => openIntro(true));
+
   els.search.addEventListener("input", () => {
     state.query = els.search.value;
     loadClips();
@@ -290,27 +453,38 @@
     if (!btn) return;
     state.category = btn.dataset.cat;
     els.cats.querySelectorAll(".pk-rail-btn").forEach((b) => b.classList.toggle("active", b === btn));
+    updateRailThumb();
+    loadClips();
+  });
+
+  els.showAllBtn?.addEventListener("click", () => {
+    state.category = "all";
+    state.query = "";
+    els.search.value = "";
+    els.cats.querySelectorAll(".pk-rail-btn").forEach((b) => b.classList.toggle("active", b.dataset.cat === "all"));
+    updateRailThumb();
     loadClips();
   });
 
   els.list.addEventListener("click", async (e) => {
-    const pinId = e.target.closest("[data-row-pin]")?.dataset.rowPin;
-    if (pinId) {
+    const pinBtn = e.target.closest("[data-row-pin]");
+    if (pinBtn) {
       e.stopPropagation();
-      await api("/api/pin", { method: "POST", body: JSON.stringify({ id: Number(pinId) }) });
+      spawnButtonBurst(pinBtn, ["#f59e0b", "#fde68a"]);
+      await api("/api/pin", { method: "POST", body: JSON.stringify({ id: Number(pinBtn.dataset.rowPin) }) });
       await loadClips();
       return;
     }
-    const copyId = e.target.closest("[data-row-copy]")?.dataset.rowCopy;
-    if (copyId) {
+    const copyBtn = e.target.closest("[data-row-copy]");
+    if (copyBtn) {
       e.stopPropagation();
-      await doCopyOrPaste(false, Number(copyId));
+      await doCopyOrPaste(false, Number(copyBtn.dataset.rowCopy), copyBtn);
       return;
     }
-    const delId = e.target.closest("[data-row-del]")?.dataset.rowDel;
-    if (delId) {
+    const delBtn = e.target.closest("[data-row-del]");
+    if (delBtn) {
       e.stopPropagation();
-      await api("/api/delete", { method: "POST", body: JSON.stringify({ id: Number(delId) }) });
+      await api("/api/delete", { method: "POST", body: JSON.stringify({ id: Number(delBtn.dataset.rowDel) }) });
       await loadClips();
       return;
     }
@@ -320,8 +494,8 @@
     state.selectedId = Number(row.dataset.id);
     state.transformedText = null;
     state.editMode = false;
-    renderList();
-    renderInspector();
+    els.list.querySelectorAll(".pk-item").forEach((el) => el.classList.toggle("selected", Number(el.dataset.id) === state.selectedId));
+    renderInspector(true);
   });
 
   els.list.addEventListener("dblclick", (e) => {
@@ -340,7 +514,7 @@
       if (res.ok) state.revealedCache[item.id] = res.content;
     }
     state.transformedText = null;
-    renderInspector();
+    renderInspector(false, true);
   });
 
   els.editBtn.addEventListener("click", async () => {
@@ -351,7 +525,7 @@
       if (res.ok) state.revealedCache[item.id] = res.content;
     }
     state.editMode = !state.editMode;
-    renderInspector();
+    renderInspector(false);
   });
 
   els.saveEditBtn.addEventListener("click", async () => {
@@ -362,6 +536,7 @@
       body: JSON.stringify({ id: state.selectedId, content: ta.value }),
     });
     if (res.ok) {
+      spawnButtonBurst(els.saveEditBtn, ["#34d399", "#38bdf8"]);
       state.editMode = false;
       state.transformedText = null;
       delete state.revealedCache[state.selectedId];
@@ -371,6 +546,7 @@
 
   els.pinBtn.addEventListener("click", async () => {
     if (!state.selectedId) return;
+    spawnButtonBurst(els.pinBtn, ["#f59e0b", "#fde68a"]);
     await api("/api/pin", { method: "POST", body: JSON.stringify({ id: state.selectedId }) });
     await loadClips();
   });
@@ -394,17 +570,16 @@
   els.transforms.addEventListener("click", (e) => {
     if (e.target === els.trReset) {
       state.transformedText = null;
-      renderInspector();
+      renderInspector(true);
       return;
     }
     const btn = e.target.closest("[data-tr]");
     if (btn) runTransform(btn.dataset.tr);
   });
 
-  els.copyOnlyBtn.addEventListener("click", () => doCopyOrPaste(false));
-  els.pasteBtn.addEventListener("click", () => doCopyOrPaste(true));
+  els.copyOnlyBtn.addEventListener("click", () => doCopyOrPaste(false, null, els.copyOnlyBtn));
+  els.pasteBtn.addEventListener("click", () => doCopyOrPaste(true, null, els.pasteBtn));
 
-  // Add new custom snippet
   els.newBtn.addEventListener("click", () => {
     els.newText.value = "";
     els.addModal.classList.remove("hidden");
@@ -419,13 +594,13 @@
       body: JSON.stringify({ content, is_pinned: true }),
     });
     if (res.ok) {
+      spawnButtonBurst(els.saveNew, ["#34d399", "#38bdf8"]);
       state.selectedId = res.id;
       els.addModal.classList.add("hidden");
       await loadClips();
     }
   });
 
-  // Settings & Live Hotkey Recorder
   els.settingsBtn.addEventListener("click", openSettings);
   els.closeSettings.addEventListener("click", () => {
     state.recordingHotkey = false;
@@ -446,6 +621,7 @@
   });
 
   [
+    [els.optShowIntro, "show_intro"],
     [els.optHideSens, "hide_sensitive"],
     [els.optIgnoreSens, "ignore_sensitive"],
     [els.optEnableOcr, "enable_ocr"],
@@ -456,6 +632,12 @@
   });
 
   document.addEventListener("keydown", async (e) => {
+    if (!els.intro.classList.contains("hidden")) {
+      if (e.key === "Escape") closeIntro();
+      if (e.key === "ArrowRight") els.introNext.click();
+      return;
+    }
+
     if (state.recordingHotkey) {
       e.preventDefault();
       if (["Control", "Alt", "Shift", "Meta"].includes(e.key)) return;
@@ -507,7 +689,7 @@
         state.selectedId = next.id;
         state.transformedText = null;
         renderList();
-        renderInspector();
+        renderInspector(true);
       }
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
@@ -516,7 +698,7 @@
         state.selectedId = prev.id;
         state.transformedText = null;
         renderList();
-        renderInspector();
+        renderInspector(true);
       }
     } else if (e.key === "Enter") {
       e.preventDefault();
@@ -530,6 +712,7 @@
     }
   });
 
+  updateRailThumb();
   loadClips();
   setInterval(() => loadClips(true), 1200);
 })();
