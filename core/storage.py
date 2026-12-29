@@ -245,6 +245,39 @@ class Storage:
             )
             conn.commit()
 
+    def update_clip_content(
+        self,
+        clip_id: int,
+        *,
+        kind: str,
+        lang: str,
+        content: str,
+        preview: str,
+        meta: str,
+        is_sensitive: int,
+    ) -> dict[str, Any] | None:
+        now = time.time()
+        digest = self.compute_digest("text", content)
+        with self._lock, self._connect() as conn:
+            row = conn.execute("SELECT id FROM clips WHERE id = ?", (clip_id,)).fetchone()
+            if not row:
+                return None
+            # Avoid UNIQUE digest collision if identical content already exists elsewhere
+            dup = conn.execute("SELECT id FROM clips WHERE digest = ? AND id != ?", (digest, clip_id)).fetchone()
+            if dup:
+                digest = f"{digest}_{clip_id}"
+            conn.execute(
+                """
+                UPDATE clips
+                SET digest = ?, kind = ?, lang = ?, content = ?, preview = ?, meta = ?, is_sensitive = ?, updated_at = ?
+                WHERE id = ?
+                """,
+                (digest, kind, lang, content, preview, meta, is_sensitive, now, clip_id),
+            )
+            conn.commit()
+            updated = conn.execute("SELECT * FROM clips WHERE id = ?", (clip_id,)).fetchone()
+            return dict(updated) if updated else None
+
     def _enforce_limit(self) -> None:
         max_items = int(self.get_settings().get("max_items", 500))
         with self._lock, self._connect() as conn:
